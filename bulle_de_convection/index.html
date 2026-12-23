@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <title>Thermiques — Prévision ICON-D2</title>
+  <meta name="description" content="Diagramme de convection et de vol libre basé sur les prévisions ICON-D2, sans backend.">
+  <link rel="preconnect" href="https://api.open-meteo.com">
+  <link rel="preconnect" href="https://geocoding-api.open-meteo.com">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Thermiques, accueil">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>thermiques<span class="brand-dot">.</span></span>
+    </a>
+    <div class="topbar-meta"><span class="live-dot"></span> Prévisions haute résolution <span class="meta-divider">·</span> ICON-D2</div>
+    <a class="source-link" href="https://open-meteo.com/en/docs/dwd-api" target="_blank" rel="noreferrer">À propos des données <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> MÉTÉO AÉROLOGIQUE</p>
+        <h1>Lire le ciel.<br><span>Anticiper les thermiques.</span></h1>
+        <p class="intro">Le profil de convection heure par heure, alimenté par le modèle ICON-D2 du service météorologique allemand DWD.</p>
+      </div>
+      <form class="location-search" id="search-form" role="search">
+        <label for="location-input">Votre site de vol</label>
+        <div class="search-control">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="location-input" type="search" value="Lumbin" placeholder="Ville ou lieu…" autocomplete="off" aria-label="Rechercher un lieu">
+          <button type="submit" class="search-button" aria-label="Rechercher">↗</button>
+        </div>
+        <div class="suggestions" id="suggestions" role="listbox" hidden></div>
+        <p class="search-help">Essayez une ville, un village ou un site de vol.</p>
+      </form>
+    </section>
+
+    <section class="location-strip" aria-label="Lieu et modèle">
+      <div class="location-name">
+        <span class="pin-icon" aria-hidden="true">⌖</span>
+        <div><h2 id="place-name">Lumbin</h2><p id="place-coordinates">45.31° N, 5.92° E <span>·</span> 247 m</p></div>
+      </div>
+      <div class="forecast-meta">
+        <span class="model-badge"><span></span> ICON-D2</span>
+        <span class="forecast-horizon">48 h max · pas horaire</span>
+        <button class="refresh-button" id="refresh-button" type="button" aria-label="Actualiser les prévisions" title="Actualiser">↻</button>
+      </div>
+    </section>
+
+    <section class="status-banner" id="status-banner" aria-live="polite">
+      <span class="status-spinner" aria-hidden="true"></span>
+      <span id="status-message">Récupération des prévisions ICON-D2…</span>
+    </section>
+
+    <section class="conditions" id="conditions" aria-label="Conditions à l'heure sélectionnée" hidden>
+      <div class="condition-heading"><span class="tiny-label">À L’HEURE SÉLECTIONNÉE</span><strong id="selected-time">—</strong></div>
+      <div class="condition-item"><span class="condition-icon temperature-icon">°</span><span><small>Température</small><strong id="selected-temperature">—</strong></span></div>
+      <div class="condition-item"><span class="condition-icon wind-icon">↗</span><span><small>Vent 10 m</small><strong id="selected-wind">—</strong></span></div>
+      <div class="condition-item"><span class="condition-icon solar-icon">☼</span><span><small>Rayonnement</small><strong id="selected-solar">—</strong></span></div>
+      <div class="condition-item"><span class="condition-icon cape-icon">⌁</span><span><small>CAPE</small><strong id="selected-cape">—</strong></span></div>
+    </section>
+
+    <section class="diagram-section">
+      <div class="section-heading">
+        <div><p class="eyebrow section-eyebrow">01 — 02 · PRÈS DU SOL</p><h2>Conditions de surface <span>&amp;</span> convection</h2></div>
+        <p class="section-note">Survolez ou touchez un graphique pour lire une heure précise.</p>
+      </div>
+      <div class="chart-card surface-card">
+        <div class="chart-title-row"><div><h3>Vent, température &amp; précipitations</h3><p>Le vent se renforce en altitude ? L’écart 10–80 m aide à repérer le cisaillement près du sol.</p></div><div class="chart-legend"><span><i class="legend-line wind80"></i>80 m</span><span><i class="legend-line wind10"></i>10 m</span><span><i class="legend-line temp"></i>Température</span><span><i class="legend-line dew"></i>Point de rosée</span><span><i class="legend-bar rain"></i>Pluie</span></div></div>
+        <div class="chart-scroll"><div class="chart-host" id="surface-chart"><div class="chart-loading">Le diagramme se dessine…</div></div></div>
+      </div>
+    </section>
+
+    <section class="diagram-section">
+      <div class="section-heading">
+        <div><p class="eyebrow section-eyebrow">03 · INDICES DE STABILITÉ</p><h2>Le potentiel du jour</h2></div>
+        <p class="section-note">CAPE est une sortie du modèle ; le niveau de condensation est une estimation simplifiée.</p>
+      </div>
+      <div class="stability-layout">
+        <div class="chart-card stability-card">
+          <div class="chart-title-row"><div><h3>Énergie convective &amp; soleil</h3><p>Rayonnement solaire et CAPE prévus au fil des heures.</p></div><div class="chart-legend"><span><i class="legend-bar solar"></i>Solaire</span><span><i class="legend-line cape"></i>CAPE</span></div></div>
+          <div class="chart-scroll"><div class="chart-host" id="stability-chart"><div class="chart-loading">En attente des données…</div></div></div>
+        </div>
+        <aside class="insight-card" id="insight-card">
+          <div class="insight-icon" aria-hidden="true">✳</div>
+          <p class="tiny-label">REPÈRE DU JOUR</p>
+          <h3 id="insight-title">Le soleil donne le tempo.</h3>
+          <p id="insight-copy">Le rayonnement réchauffe le sol ; l’humidité et la stabilité de l’air déterminent ensuite la qualité des ascendances.</p>
+          <div class="insight-foot"><span class="insight-dot"></span><span>Une tendance, pas un feu vert de vol.</span></div>
+        </aside>
+      </div>
+      <div class="metric-grid" id="daily-metrics"></div>
+      <p class="technical-note"><strong>À garder en tête.</strong> Le CAPE ne résume pas les conditions de vol libre. Le niveau de condensation affiché est calculé à partir de la température et du point de rosée (approximation LCL) ; il ne s’agit pas d’une hauteur de thermique mesurée.</p>
+    </section>
+
+    <section class="diagram-section">
+      <div class="section-heading">
+        <div><p class="eyebrow section-eyebrow">04 · PROFIL ATMOSPHÉRIQUE</p><h2>Taux de décroissance <span>/</span> humidité</h2></div>
+        <div class="scale-legend"><span><i class="scale-dot inversion"></i>Stable</span><span><i class="scale-dot neutral"></i>Standard</span><span><i class="scale-dot unstable"></i>Instable</span></div>
+      </div>
+      <div class="chart-card profile-card">
+        <div class="chart-title-row"><div><h3>La structure de l’air en altitude</h3><p>Couleurs : taux de décroissance entre niveaux de pression. Hachures : humidité relative élevée (proxy nuageux).</p></div><span class="unit-pill">Altitude approx. · pression hPa</span></div>
+        <div class="chart-scroll"><div class="chart-host tall-chart" id="profile-chart"><div class="chart-loading">En attente des données…</div></div></div>
+        <div class="chart-footnote"><span><i class="footnote-line pbl"></i>Ligne pâle : niveau de condensation estimé (LCL)</span><span>Les niveaux manquants dans ICON-D2 sont laissés vides.</span></div>
+      </div>
+    </section>
+
+    <section class="diagram-section">
+      <div class="section-heading">
+        <div><p class="eyebrow section-eyebrow">05 · VENT EN ALTITUDE</p><h2>Vent horizontal <span>/</span> cisaillement</h2></div>
+        <p class="section-note">Les flèches indiquent la direction du flux ; les hachures signalent un cisaillement marqué.</p>
+      </div>
+      <div class="chart-card wind-profile-card">
+        <div class="chart-title-row"><div><h3>Vitesse et direction sur les niveaux de pression</h3><p>Un écart rapide de vitesse ou de direction peut désorganiser les thermiques.</p></div><div class="wind-scale"><span>Vent (km/h)</span><i class="wind-gradient"></i><span>calme <b>→</b> fort</span></div></div>
+        <div class="chart-scroll"><div class="chart-host tall-chart" id="wind-chart"><div class="chart-loading">En attente des données…</div></div></div>
+        <div class="chart-footnote"><span><i class="footnote-line shear"></i>Hachures : cisaillement vectoriel supérieur à 2 km/h / 100 m</span><span>La direction est celle vers laquelle souffle le vent.</span></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><i></i><i></i><i></i></span> thermiques<span class="brand-dot">.</span></div>
+      <p>Sans backend · Prévisions DWD ICON-D2 via <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Résolution de 2,1 km · Horizon limité par le modèle</p>
+      <p class="footer-disclaimer">Une prévision ne remplace jamais l’observation des conditions locales, les bulletins officiels ni le jugement du pilote.</p>
+    </footer>
+  </main>
+</body>
+</html>
