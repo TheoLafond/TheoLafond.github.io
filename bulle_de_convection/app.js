@@ -27,8 +27,7 @@ const els = {
   profile: document.getElementById("profile-chart"),
   wind: document.getElementById("wind-chart"),
   metrics: document.getElementById("daily-metrics"),
-  insightTitle: document.getElementById("insight-title"),
-  insightCopy: document.getElementById("insight-copy"),
+  profileReadout: document.getElementById("profile-readout"),
 };
 
 let place = {
@@ -147,9 +146,9 @@ function renderSurface() {
   const count = h.time.length;
   const left = 55;
   const right = 976;
-  const top = 14;
-  const mid = 130;
-  const bottom = 245;
+  const top = 11;
+  const mid = 104;
+  const bottom = 190;
   const x = (i) => xAt(i, count, left, right);
   const maxWind = Math.max(25, ...h.wind_speed_80m.filter(finite));
   const maxTemp = Math.max(10, ...h.temperature_2m.filter(finite));
@@ -189,7 +188,7 @@ function renderSurface() {
     </g>
     <text class="chart-axis" x="${right}" y="${top + 9}" text-anchor="end">80 m</text>
     <text class="chart-axis" x="${right}" y="${mid + 12}" text-anchor="end">10 m</text>`;
-  els.surface.innerHTML = svgShell(286, "Vent, température et précipitations sur 48 heures", "Prévision horaire ICON-D2 à 10 et 80 mètres, température à deux mètres, point de rosée et précipitations.", body);
+  els.surface.innerHTML = svgShell(238, "Vent, température et précipitations sur 48 heures", "Prévision horaire ICON-D2 à 10 et 80 mètres, température à deux mètres, point de rosée et précipitations.", body);
 }
 
 function renderStability() {
@@ -197,8 +196,8 @@ function renderStability() {
   const count = h.time.length;
   const left = 55;
   const right = 976;
-  const top = 13;
-  const bottom = 156;
+  const top = 10;
+  const bottom = 125;
   const x = (i) => xAt(i, count, left, right);
   const maxSolar = Math.max(300, ...h.shortwave_radiation.filter(finite));
   const maxCape = Math.max(100, ...h.cape.filter(finite));
@@ -225,23 +224,27 @@ function renderStability() {
       <rect class="chart-hit" x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" data-chart="stability"/>
     </g>
     <text class="chart-axis" x="${right - 2}" y="${top + 10}" text-anchor="end">CAPE · J/kg (échelle relative)</text>`;
-  els.stability.innerHTML = svgShell(198, "Rayonnement solaire et CAPE sur 48 heures", "Rayonnement solaire et énergie potentielle de convection prévue par ICON-D2.", body);
+  els.stability.innerHTML = svgShell(166, "Rayonnement solaire et CAPE sur 48 heures", "Rayonnement solaire et énergie potentielle de convection prévue par ICON-D2.", body);
 }
 
 function profileColor(lapse) {
   if (!finite(lapse)) return "#eef1ee";
-  if (lapse < 1) return "#e9a16d";
-  if (lapse < 3.5) return "#e8d878";
-  if (lapse < 6.5) return "#9bc58b";
-  if (lapse < 8.5) return "#5fb5af";
-  return "#6888cb";
+  if (lapse > 0.5) return "#ef4444";
+  if (lapse > 0.2) return "#fb713e";
+  if (lapse > 0) return "#f6d84e";
+  if (lapse > -0.3) return "#dce969";
+  if (lapse > -0.65) return "#67d980";
+  if (lapse > -0.8) return "#55cbe5";
+  if (lapse > -0.95) return "#448ee9";
+  if (lapse > -1.05) return "#3549b4";
+  return "#7655c8";
 }
 
 function humidityColor(humidity) {
-  if (humidity >= 90) return "#ed7b6d";
-  if (humidity >= 75) return "#d9a14c";
-  if (humidity >= 55) return "#769c6a";
-  return "#7699d1";
+  if (humidity >= 90) return "#d74764";
+  if (humidity >= 75) return "#e99939";
+  if (humidity >= 55) return "#58a86b";
+  return "#638ad0";
 }
 
 function lclHeight(index) {
@@ -257,8 +260,8 @@ function renderProfile() {
   const count = h.time.length;
   const left = 57;
   const right = 978;
-  const top = 15;
-  const bottom = 237;
+  const top = 11;
+  const bottom = 190;
   const x = (i) => xAt(i, count, left, right);
   const y = (height) => bottom - (height / PROFILE_HEIGHTS[PROFILE_HEIGHTS.length - 1]) * (bottom - top);
   const cellWidth = (right - left) / count + .5;
@@ -271,12 +274,13 @@ function renderProfile() {
       const upperRh = h[`relative_humidity_${LEVELS[row + 1]}hPa`]?.[i];
       if (!finite(low) || !finite(high)) continue;
       const dz = PROFILE_HEIGHTS[row + 1] - PROFILE_HEIGHTS[row];
-      const lapse = (low - high) / dz * 1000;
+      const lapse = (high - low) / dz * 100;
       const y1 = y(PROFILE_HEIGHTS[row + 1]);
       const y2 = y(PROFILE_HEIGHTS[row]);
       const fill = profileColor(lapse);
       const cloud = Math.max(rh || 0, upperRh || 0) >= 88;
-      rectangles.push(`<rect class="profile-cell" x="${x(i) - cellWidth / 2}" y="${y1}" width="${cellWidth + .4}" height="${y2 - y1 + .4}" fill="${fill}"/>`);
+      const details = `${formatLapse(lapse)} K/100 m · ${LEVELS[row]}–${LEVELS[row + 1]} hPa · ${hourLabel(h.time[i])}`;
+      rectangles.push(`<rect class="profile-cell" x="${x(i) - cellWidth / 2}" y="${y1}" width="${cellWidth + .4}" height="${y2 - y1 + .4}" fill="${fill}"><title>${details}</title></rect>`);
       if (cloud) {
         rectangles.push(`<rect x="${x(i) - cellWidth / 2}" y="${y1}" width="${cellWidth + .4}" height="${y2 - y1 + .4}" fill="url(#profile-hatch)" opacity=".42"/>`);
       }
@@ -311,7 +315,39 @@ function renderProfile() {
       <rect class="chart-hit" x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" data-chart="profile"/>
     </g>${hourCoordinates(count, left, right, top, bottom)}
     <text class="chart-axis chart-axis-strong" x="${right}" y="${top + 10}" text-anchor="end">PRESSION · hPa</text>`;
-  els.profile.innerHTML = svgShell(283, "Profil du taux de décroissance, humidité et niveau de condensation", "Coupe verticale calculée avec les températures et humidités sur les niveaux de pression disponibles dans le modèle ICON-D2. Les hachures indiquent une humidité supérieure à 88 pour cent.", body);
+  els.profile.innerHTML = svgShell(238, "Profil du taux de décroissance, humidité et niveau de condensation", "Taux de décroissance moyen entre niveaux de pression. Inversions positives, atmosphère standard vers −0,65 K/100 m, bleu pour des gradients plus instables et violet pour une instabilité très sèche. Hachures : humidité relative élevée.", body);
+  els.profileReadout.textContent = "Survoler le profil pour lire le taux";
+}
+
+function formatLapse(value) {
+  const formatted = Math.abs(value).toFixed(2).replace(".", ",");
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatted}`;
+}
+
+function profileLayerAt(event, hit) {
+  const rect = hit.getBoundingClientRect();
+  const relativeY = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+  const altitude = PROFILE_HEIGHTS[PROFILE_HEIGHTS.length - 1] * (1 - relativeY);
+  for (let row = 0; row < PROFILE_HEIGHTS.length - 1; row += 1) {
+    if (altitude <= PROFILE_HEIGHTS[row + 1]) return row;
+  }
+  return PROFILE_HEIGHTS.length - 2;
+}
+
+function showProfileLapse(index, row) {
+  const h = forecast.hourly;
+  const lower = LEVELS[row];
+  const upper = LEVELS[row + 1];
+  const lowTemp = h[`temperature_${lower}hPa`]?.[index];
+  const highTemp = h[`temperature_${upper}hPa`]?.[index];
+  const label = `${lower}–${upper} hPa · ${hourLabel(h.time[index])}`;
+  if (!finite(lowTemp) || !finite(highTemp)) {
+    els.profileReadout.textContent = `Taux indisponible · ${label}`;
+    return;
+  }
+  const distance = PROFILE_HEIGHTS[row + 1] - PROFILE_HEIGHTS[row];
+  const lapse = (highTemp - lowTemp) / distance * 100;
+  els.profileReadout.textContent = `${formatLapse(lapse)} K/100 m · ${label}`;
 }
 
 function windColor(speed) {
@@ -348,8 +384,8 @@ function renderWind() {
   const count = h.time.length;
   const left = 57;
   const right = 978;
-  const top = 15;
-  const bottom = 237;
+  const top = 11;
+  const bottom = 190;
   const x = (i) => xAt(i, count, left, right);
   const y = (height) => bottom - (height / PROFILE_HEIGHTS[PROFILE_HEIGHTS.length - 1]) * (bottom - top);
   const cellWidth = (right - left) / count + .5;
@@ -395,7 +431,7 @@ function renderWind() {
       <rect class="chart-hit" x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" data-chart="wind"/>
     </g>${hourCoordinates(count, left, right, top, bottom)}
     <text class="chart-axis chart-axis-strong" x="${right}" y="${top + 10}" text-anchor="end">PRESSION · hPa</text>`;
-  els.wind.innerHTML = svgShell(283, "Vent horizontal et cisaillement vertical", "Vitesse du vent en couleurs, flèches indiquant la direction vers laquelle souffle le vent. Les hachures signalent un cisaillement vectoriel au-dessus de deux kilomètres par heure pour cent mètres.", body);
+  els.wind.innerHTML = svgShell(238, "Vent horizontal et cisaillement vertical", "Vitesse du vent en couleurs, flèches indiquant la direction vers laquelle souffle le vent. Les hachures signalent un cisaillement vectoriel au-dessus de deux kilomètres par heure pour cent mètres.", body);
 }
 
 function renderMetrics() {
@@ -436,30 +472,9 @@ function renderMetrics() {
     const dateName = dayLabel(date);
     const solarTime = bestIndex === null ? "—" : hourLabel(h.time[bestIndex]);
     const lclText = minLcl === Infinity ? "—" : `${Math.round(minLcl / 100) * 100}–${Math.round(maxLcl / 100) * 100} m`;
-    return `<article class="metric-card"><div><span class="metric-date">${esc(dateName)}</span><span class="metric-label">Au meilleur rayonnement · ${solarTime}</span></div>
-      <div class="metric-values"><div><span>CAPE max</span><strong>${Math.round(maxCape)} J/kg</strong></div><div><span>LCL approx.</span><strong>${lclText}</strong></div><div><span>Cisaillement 10–80 m</span><strong>${fmt(maxShear, 1)}</strong></div></div></article>`;
+    return `<article class="metric-card"><div><span class="metric-date">${esc(dateName)}</span><span class="metric-label">Rayonnement max · ${solarTime}</span></div>
+      <div class="metric-values"><div><span>CAPE max</span><strong>${Math.round(maxCape)} J/kg</strong></div><div><span>LCL approx.</span><strong>${lclText}</strong></div><div><span>Cisail. km/h/100 m</span><strong>${fmt(maxShear, 1)}</strong></div></div></article>`;
   }).join("");
-}
-
-function updateInsight() {
-  const h = forecast.hourly;
-  const index = selectedIndex;
-  const solar = h.shortwave_radiation[index];
-  const cape = h.cape[index];
-  const wind = h.wind_speed_10m[index];
-  if (finite(solar) && solar > 180 && finite(cape) && cape > 250) {
-    els.insightTitle.textContent = "Convection à surveiller.";
-    els.insightCopy.textContent = "Le rayonnement et l’énergie convective sont présents ensemble. Vérifiez l’évolution des nuages, les rafales et les bulletins locaux avant tout vol.";
-  } else if (finite(solar) && solar > 160 && finite(wind) && wind < 22) {
-    els.insightTitle.textContent = "Le soleil donne le tempo.";
-    els.insightCopy.textContent = "Le sol reçoit du rayonnement et le vent de surface reste modéré. Le profil d’humidité et le vent en altitude précisent le potentiel.";
-  } else if (finite(solar) && solar < 80) {
-    els.insightTitle.textContent = "Peu de chauffage solaire.";
-    els.insightCopy.textContent = "Avec peu de rayonnement au sol, les thermiques diurnes sont généralement limités. Regardez la tendance et les conditions du relief.";
-  } else {
-    els.insightTitle.textContent = "Un profil à lire dans son ensemble.";
-    els.insightCopy.textContent = "Le rayonnement, l’humidité, le CAPE et le cisaillement se complètent. Aucun indice isolé ne suffit pour juger des conditions de vol.";
-  }
 }
 
 function updateSelection(index, redraw = false) {
@@ -472,7 +487,6 @@ function updateSelection(index, redraw = false) {
   els.selectedWind.textContent = `${fmt(h.wind_speed_10m[selectedIndex], 1)} km/h`;
   els.selectedSolar.textContent = `${fmt(h.shortwave_radiation[selectedIndex])} W/m²`;
   els.selectedCape.textContent = `${fmt(h.cape[selectedIndex])} J/kg`;
-  updateInsight();
   if (redraw) {
     renderSurface();
     renderStability();
@@ -496,13 +510,13 @@ function updateSelection(index, redraw = false) {
         const temp = h.temperature_2m[selectedIndex];
         const maxTemp = Math.max(10, ...h.temperature_2m.filter(finite));
         const minTemp = Math.min(0, ...h.dew_point_2m.filter(finite));
-        const yTemp = 245 - (temp - minTemp) / Math.max(8, maxTemp - minTemp) * (245 - 130 - 12);
+        const yTemp = 190 - (temp - minTemp) / Math.max(8, maxTemp - minTemp) * (190 - 104 - 12);
         svg.querySelector(".cursor-temp")?.setAttribute("cy", String(yTemp));
       }
       if (hit.dataset.chart === "stability") {
         const value = h.cape[selectedIndex] || 0;
         const max = Math.max(100, ...h.cape.filter(finite));
-        const cy = 156 - Math.min(Math.max(0, value), max) / max * (156 - 13);
+        const cy = 125 - Math.min(Math.max(0, value), max) / max * (125 - 10);
         svg.querySelector(".cursor-cape")?.setAttribute("cy", String(cy));
       }
     });
@@ -513,20 +527,23 @@ function attachChartInteraction() {
   document.querySelectorAll(".chart-hit").forEach((hit) => {
     hit.addEventListener("pointermove", (event) => {
       const rect = hit.getBoundingClientRect();
-      const viewBox = hit.ownerSVGElement.viewBox.baseVal;
       const relativeX = (event.clientX - rect.left) / rect.width;
-      const left = Number(hit.getAttribute("x"));
-      const width = Number(hit.getAttribute("width"));
-      const chartX = left + relativeX * width;
-      const { hourly } = forecast;
-      const index = Math.round((chartX - 55) / (921) * (hourly.time.length - 1));
+      const index = Math.round(relativeX * (forecast.hourly.time.length - 1));
       updateSelection(index);
+      if (hit.dataset.chart === "profile") showProfileLapse(index, profileLayerAt(event, hit));
     });
     hit.addEventListener("click", (event) => {
       const rect = hit.getBoundingClientRect();
       const relativeX = (event.clientX - rect.left) / rect.width;
-      updateSelection(Math.round(relativeX * (forecast.hourly.time.length - 1)));
+      const index = Math.round(relativeX * (forecast.hourly.time.length - 1));
+      updateSelection(index);
+      if (hit.dataset.chart === "profile") showProfileLapse(index, profileLayerAt(event, hit));
     });
+    if (hit.dataset.chart === "profile") {
+      hit.addEventListener("pointerleave", () => {
+        els.profileReadout.textContent = "Survoler le profil pour lire le taux";
+      });
+    }
   });
 }
 
